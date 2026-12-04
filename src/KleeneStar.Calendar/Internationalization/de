@@ -240,3 +240,8 @@ template.transition.confirm=Bestätigen
 template.transition.hold=Als abgehalten markieren
 template.transition.cancel=Absagen
 template.transition.reschedule=Neu planen
+
+# dashboard widget (WebDashboard/UpcomingAppointmentsWidget)
+dashboard.widget.upcoming.today=heute
+dashboard.widget.upcoming.tomorrow=morgen
+dashboard.widget.upcoming.empty=Nichts in den nächsten {0} Tagen
