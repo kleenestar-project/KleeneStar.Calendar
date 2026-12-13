@@ -44,6 +44,19 @@ namespace KleeneStar.Calendar.WebAppointment
         }
 
         /// <summary>
+        /// Names the subject of a conflict using a generic label for a hidden resource.
+        /// </summary>
+        /// <param name="conflict">The booking conflict.</param>
+        /// <param name="request">The request providing the display language.</param>
+        /// <returns>The visible name or the translated resource label.</returns>
+        internal static string Subject(AppointmentConflict conflict, IRequest request)
+        {
+            return conflict.Kind == AppointmentConflictKind.Resource && string.IsNullOrWhiteSpace(conflict.SubjectName)
+                ? I18N.Translate(request, "kleenestar.calendar:conflict.hiddenresource")
+                : conflict.SubjectName;
+        }
+
+        /// <summary>
         /// Describes a conflict in the language of a request.
         /// </summary>
         /// <param name="conflict">The conflict.</param>
@@ -62,7 +75,7 @@ namespace KleeneStar.Calendar.WebAppointment
                 conflict.Kind == AppointmentConflictKind.Resource
                     ? "kleenestar.calendar:conflict.resource"
                     : "kleenestar.calendar:conflict.participant",
-                conflict.SubjectName,
+                Subject(conflict, request),
                 when,
                 other
             );

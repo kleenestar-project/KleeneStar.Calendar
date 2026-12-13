@@ -98,7 +98,7 @@ namespace KleeneStar.Calendar.WebAppointment
         public Guid SubjectId { get; init; }
 
         /// <summary>
-        /// Gets the name of the participant or resource.
+        /// Gets the participant or resource name, or <see langword="null"/> for a hidden resource.
         /// </summary>
         public string SubjectName { get; init; }
 

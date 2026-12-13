@@ -1,4 +1,6 @@
 using KleeneStar.Calendar.WebAppointment;
+using KleeneStar.Core;
+using KleeneStar.Core.WebPermission;
 using KleeneStar.Model.Entities;
 using AppointmentEntity = KleeneStar.Model.Entities.Appointment;
 using ObjectEntity = KleeneStar.Model.Entities.Object;
@@ -192,6 +194,66 @@ namespace KleeneStar.Calendar.Test.WebManager
                 TimeZone = "UTC",
                 ResourceIds = [RoomId]
             }));
+        }
+
+        /// <summary>
+        /// Verifies that a booking blocks the time while the resource and appointment have independent visibility.
+        /// </summary>
+        /// <param name="restrictWorkspace">Whether a workspace grant hides both objects or only the resource has a closed level.</param>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void FindConflicts_HidesUnreadableResourceNames(bool restrictWorkspace)
+        {
+            // arrange
+            var database = nameof(FindConflicts_HidesUnreadableResourceNames) + restrictWorkspace;
+            Seed(database);
+            var manager = CalendarHub.AppointmentManager;
+            var meeting = Appointment(database, OtherWorkspaceId, "Ops sync", Monday, TimeSpan.FromHours(1));
+            manager.SetResources(meeting, [RoomId]);
+
+            using (var db = CalendarHubFixture.CreateDbContext(database))
+            {
+                if (restrictWorkspace)
+                {
+                    var group = new Group { Name = "Operations" };
+                    db.Groups.Add(group);
+                    db.PermissionAssignments.Add(new PermissionAssignment
+                    {
+                        Scope = PermissionScope.Workspace,
+                        ScopeId = OtherWorkspaceId.ToString(),
+                        GroupId = group.Id,
+                        Policy = "workspace_view_policy",
+                        Created = DateTime.UtcNow
+                    });
+                }
+                else
+                {
+                    var level = new SecurityLevel { ClassId = OtherClassId, Name = "Restricted" };
+                    db.SecurityLevels.Add(level);
+                    db.Objects.Single(x => x.Id == RoomId).SecurityLevelId = level.Id;
+                }
+
+                db.SaveChanges();
+            }
+
+            using var acting = CoreHub.SessionManager.BeginIdentity(AliceId);
+
+            // act
+            var conflicts = manager.FindConflicts(new AppointmentConflictQuery
+            {
+                Start = Monday,
+                End = Monday.AddMinutes(30),
+                TimeZone = "UTC",
+                ResourceIds = [RoomId]
+            });
+
+            // validation
+            var conflict = Assert.Single(conflicts);
+            Assert.Equal(AppointmentConflictKind.Resource, conflict.Kind);
+            Assert.Equal(Monday, conflict.Start);
+            Assert.Equal(restrictWorkspace ? (Guid?)null : meeting, conflict.Other?.Id);
+            Assert.Null(conflict.SubjectName);
         }
 
         [Fact]

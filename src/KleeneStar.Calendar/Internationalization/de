@@ -140,6 +140,7 @@ conflict.none=Keine Konflikte.
 conflict.checking=Konflikte werden geprüft…
 conflict.participant={0} nimmt am {1} an {2} teil.
 conflict.resource={0} ist am {1} für {2} gebucht.
+conflict.hiddenresource=Eine Ressource
 conflict.private=einem anderen Termin
 conflict.override=Trotzdem buchen, um sich darüber hinwegzusetzen.
 conflict.ignore.label=Trotz Konflikten buchen

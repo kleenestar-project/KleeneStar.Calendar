@@ -44,7 +44,9 @@ of its first day to midnight after its last day in its zone.
 Reads of objects always go through `CoreHub.ObjectManager`, so content visibility and security
 levels apply. The one question asked across that boundary is a conflict: whether a time is taken is
 answered from every booking (unrestricted), what it is taken by only for appointments the caller
-may see (otherwise "another appointment").
+may see (otherwise "another appointment"). The calendar checks the visibility of the booked
+resource separately. A conflict involving a hidden resource uses a translated generic label in
+the conflict list and the booking dialog.
 
 The core offers two scope interfaces for add-on kinds (`KleeneStar.Core/WebScope`):
 `IScopeObjectKindOverview` gives a kind overview the sidebar chrome of the core's overviews (header,
