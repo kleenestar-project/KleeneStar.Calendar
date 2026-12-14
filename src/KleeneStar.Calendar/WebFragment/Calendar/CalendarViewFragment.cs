@@ -1,3 +1,5 @@
+using KleeneStar.Core;
+using KleeneStar.Model.Entities;
 using System.Net.Http;
 using WebExpress.WebApp.WebControl;
 using WebExpress.WebApp.WebData;
@@ -45,6 +47,7 @@ namespace KleeneStar.Calendar.WebFragment.Calendar
         public ControlDataSchedule Schedule { get; } = new ControlDataSchedule()
         {
             View = _ => TypeViewSchedule.Month,
+            WeekStart = context => CoreHub.IdentityManager.GetCurrentIdentity(context.Request)?.WeekStart.ToDayOfWeek(),
             ShowWeekNumbers = _ => true,
             MiniCalendar = _ => true,
             TimeAxis = _ => true,
