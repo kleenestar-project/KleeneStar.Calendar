@@ -140,6 +140,7 @@ conflict.none=No conflicts.
 conflict.checking=Checking conflicts…
 conflict.participant={0} attends {2} at {1}.
 conflict.resource={0} is booked for {2} at {1}.
+conflict.hiddenresource=A resource
 conflict.private=another appointment
 conflict.override=Book it anyway to override.
 conflict.ignore.label=Book despite conflicts

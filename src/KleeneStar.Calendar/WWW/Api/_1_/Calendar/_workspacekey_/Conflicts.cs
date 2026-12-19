@@ -62,7 +62,7 @@ namespace KleeneStar.Calendar.WWW.Api._1_.Calendar._workspacekey_
                 .Select(x => new Dictionary<string, object>
                 {
                     ["kind"] = x.Kind == AppointmentConflictKind.Resource ? "resource" : "participant",
-                    ["subject"] = x.SubjectName,
+                    ["subject"] = AppointmentPlanning.Subject(x, request),
                     ["text"] = AppointmentPlanning.Describe(x, request),
                     ["uri"] = x.Other is null ? null : CoreHub.ObjectKindManager.ResolveDetailUri(x.Other)?.ToString()
                 })

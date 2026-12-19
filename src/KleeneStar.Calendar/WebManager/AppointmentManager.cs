@@ -940,15 +940,12 @@ namespace KleeneStar.Calendar.WebManager
         /// Answers the name of a resource.
         /// </summary>
         /// <param name="resourceId">The resource object.</param>
-        /// <returns>The name.</returns>
+        /// <returns>The name or key of a visible resource, or <see langword="null"/> otherwise.</returns>
         private static string ResourceName(Guid resourceId)
         {
-            using (CoreHub.SecurityLevelManager?.BeginUnrestricted())
-            {
-                var entity = CoreHub.ObjectManager.GetObject(resourceId);
+            var entity = CoreHub.ObjectManager.GetObject(resourceId);
 
-                return entity is null ? resourceId.ToString() : (string.IsNullOrWhiteSpace(entity.Summary) ? entity.Key : entity.Summary);
-            }
+            return string.IsNullOrWhiteSpace(entity?.Summary) ? entity?.Key : entity.Summary;
         }
 
         /// <summary>

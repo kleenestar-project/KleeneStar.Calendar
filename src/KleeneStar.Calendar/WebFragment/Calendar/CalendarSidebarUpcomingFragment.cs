@@ -25,6 +25,7 @@ namespace KleeneStar.Calendar.WebFragment.Calendar
     [Scope<global::KleeneStar.Calendar.WWW.Calendar._workspacekey_.Index>]
     [Scope<global::KleeneStar.Calendar.WWW.Appointment._objectkey_.Index>]
     [Condition<global::KleeneStar.Core.WebPermission.PolicyCondition<WorkspaceViewPolicy>>]
+    [Condition<global::KleeneStar.Core.WebFragment.Object.WorkspaceConcreteCondition>]
     [Order(10)]
     [Cache]
     public sealed class CalendarSidebarUpcomingFragment : FragmentControlSidebarItemLink
