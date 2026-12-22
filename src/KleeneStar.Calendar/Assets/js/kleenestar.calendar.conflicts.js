@@ -137,11 +137,18 @@ kleenestar.calendar.ConflictsCtrl = class extends webexpress.webui.Ctrl {
      * @param {boolean} busy - Whether a question is out.
      */
     _draw(conflicts, busy) {
-        const esc = (text) => String(text ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
+        const el = (tag, className, ...children) => {
+            const element = document.createElement(tag);
+            if (className) {
+                element.className = className;
+            }
+            element.append(...children);
+            return element;
+        };
 
         if (busy) {
             if (!this._element.firstChild) {
-                this._element.innerHTML = `<div class="small text-secondary">${esc(this._checking)}</div>`;
+                this._element.replaceChildren(el("div", "small text-secondary", this._checking));
             }
             return;
         }
@@ -152,22 +159,27 @@ kleenestar.calendar.ConflictsCtrl = class extends webexpress.webui.Ctrl {
         }
 
         if (conflicts.length === 0) {
-            this._element.innerHTML = `<div class="small text-success"><i class="fas fa-check me-1"></i>${esc(this._none)}</div>`;
+            this._element.replaceChildren(el("div", "small text-success", el("i", "fas fa-check me-1"), this._none));
             return;
         }
 
         const rows = conflicts.map((item) => {
             const icon = item.kind === "resource" ? "fa-door-open text-danger" : "fa-user text-warning";
-            const text = item.uri
-                ? `<a href="${esc(item.uri)}" target="_blank" rel="noopener">${esc(item.text)}</a>`
-                : esc(item.text);
+            let text = item.text ?? "";
 
-            return `<li class="mb-1"><i class="fas ${icon} me-2"></i>${text}</li>`;
-        }).join("");
+            if (item.uri) {
+                text = el("a", null, text);
+                text.href = item.uri;
+                text.target = "_blank";
+                text.rel = "noopener";
+            }
 
-        this._element.innerHTML = `<div class="alert alert-warning py-2 mb-0">`
-            + `<div class="fw-semibold mb-1"><i class="fas fa-triangle-exclamation me-1"></i>${esc(this._label)} (${conflicts.length})</div>`
-            + `<ul class="list-unstyled small mb-0">${rows}</ul></div>`;
+            return el("li", "mb-1", el("i", `fas ${icon} me-2`), text);
+        });
+
+        this._element.replaceChildren(el("div", "alert alert-warning py-2 mb-0",
+            el("div", "fw-semibold mb-1", el("i", "fas fa-triangle-exclamation me-1"), `${this._label} (${conflicts.length})`),
+            el("ul", "list-unstyled small mb-0", ...rows)));
     }
 };
 
