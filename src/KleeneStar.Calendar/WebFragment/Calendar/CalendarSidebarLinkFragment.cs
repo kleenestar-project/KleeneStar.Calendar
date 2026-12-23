@@ -26,6 +26,7 @@ namespace KleeneStar.Calendar.WebFragment.Calendar
     [Scope<global::KleeneStar.Core.WWW.Blog._objectkey_.Edit>]
     [Scope<global::KleeneStar.Core.WebScope.IScopeObjectKindOverview>]
     [Scope<global::KleeneStar.Core.WebScope.IScopeObjectKindDetail>]
+    [Scope<global::KleeneStar.Core.WebScope.IScopeObjectContext>]
     [Condition<global::KleeneStar.Core.WebPermission.PolicyCondition<WorkspaceViewPolicy>>]
     [Condition<AppointmentKindConfiguredCondition>]
     [Order(3)]
