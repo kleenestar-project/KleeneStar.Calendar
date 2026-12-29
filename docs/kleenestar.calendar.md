@@ -37,6 +37,7 @@ of its first day to midnight after its last day in its zone.
 | `WebAppointment/RecurrenceRule` | RRULE subset of RFC 5545: `FREQ` DAILY/WEEKLY/MONTHLY/YEARLY, `INTERVAL`, `COUNT`, `UNTIL`, `BYDAY` (with ordinals `2TU`, `-1FR`), `BYMONTHDAY`, `BYMONTH`; other parts are refused |
 | `WebAppointment/AppointmentSchedule` | Occurrences of a schedule in a period, exceptions, `Normalize` (derived columns) |
 | `WebAppointment/ICalendar`, `AppointmentExchange` | Reading and writing `.ics` (folding, escaping, `TZID`, `DURATION`, `EXDATE`, `RECURRENCE-ID`, attendees with `PARTSTAT`) and the import into a workspace |
+| `WebAppointment/AppointmentCreator` | `IObjectKindCreator` of the core: lets the MCP server plan an appointment (`create_appointment`) under the rules of the dialog |
 | `WebAppointment/AppointmentCloser` | Timer closing what is over |
 | `WebAppointment/IcsObjectExportFormat` | Format `ics` of the core's export dialog |
 | `WebWorkspaceTemplate/CalendarWorkspaceTemplate` | Workspace template *Team calendar* |

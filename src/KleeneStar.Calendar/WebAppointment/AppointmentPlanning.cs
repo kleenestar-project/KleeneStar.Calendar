@@ -123,11 +123,21 @@ namespace KleeneStar.Calendar.WebAppointment
         public static ObjectEntity Create(Class @class, AppointmentDraft draft, Guid identityId, IReadOnlyDictionary<string, string> presets)
         {
             var entity = AppointmentObjects.Create(@class, draft.Summary, draft.Description, identityId, presets);
-            var organizer = identityId == Guid.Empty ? (Guid?)null : identityId;
 
-            Write(entity, draft, organizer, identityId);
+            Schedule(entity, draft, identityId);
 
             return entity;
+        }
+
+        /// <summary>
+        /// Gives an appointment object just created what a draft plans.
+        /// </summary>
+        /// <param name="entity">The appointment object.</param>
+        /// <param name="draft">The draft.</param>
+        /// <param name="identityId">Who plans it, and organizes it.</param>
+        public static void Schedule(ObjectEntity entity, AppointmentDraft draft, Guid identityId)
+        {
+            Write(entity, draft, identityId == Guid.Empty ? null : identityId, identityId);
         }
 
         /// <summary>
