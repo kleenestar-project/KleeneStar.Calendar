@@ -18,6 +18,7 @@ namespace KleeneStar.Calendar.WWW.Api._1_.Appointments._objectkey_
     [Title("kleenestar.calendar:appointment.edit.title")]
     [ObjectKeySegment]
     [Cache]
+    [WriteScope(Model.Entities.AccessTokenScope.WriteTickets)]
     public sealed class Index : IRestApi
     {
         /// <summary>

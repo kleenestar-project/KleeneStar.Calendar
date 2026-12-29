@@ -1,5 +1,6 @@
 using KleeneStar.Calendar.WebAppointment;
 using KleeneStar.Calendar.WebRestApi;
+using KleeneStar.Core.WebAttribute;
 using KleeneStar.Core;
 using System;
 using System.Collections.Generic;
@@ -17,6 +18,7 @@ namespace KleeneStar.Calendar.WWW.Api._1_.Appointments._objectkey_
     /// </summary>
     [Title("kleenestar.calendar:exclude.title")]
     [Cache]
+    [WriteScope(Model.Entities.AccessTokenScope.WriteTickets)]
     public sealed class Exclude : IRestApi
     {
         /// <summary>Input name of the occurrence.</summary>
