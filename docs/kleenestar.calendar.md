@@ -16,12 +16,12 @@ the core's object detail experience shows them. The plugin adds what an object h
 The tables live in `KleeneStar.Model` (migration `AddAppointments`), because the installation has
 one database and one migration history; without the plugin they are not read.
 
-| Entity | Content |
-|--------|---------|
-| `Appointment` | One per appointment object (`ObjectId` unique, cascade): `Start`/`End` (UTC), `AllDay`, `TimeZone`, `Location`, `Recurrence` (RRULE), `Exceptions` (removed occurrence starts), `SeriesEnd` (derived: end of the last occurrence, `null` for an open series), `AutoClose`, `Closed`, `OrganizerId`, `ExternalId` (iCalendar `UID`) |
-| `AppointmentParticipant` | `IdentityId` (no FK) or a guest (`Name`, `Email`), `Role` (required, optional, chair), `Response` (pending, accepted, tentative, declined), `Comment` (the reservation or reason), `Responded` |
-| `AppointmentResource` | The booking of a resource: `ObjectId` (cascade) and `ResourceId`, an object of the **asset** kind (no FK; dropped when the asset is removed) |
-| `AppointmentCalendarSource` | A further layer of a workspace calendar: `Kind` `workspace` (`SourceWorkspaceId`) or `query` (`Query`, WQL), `Color`, `Enabled`, `Order` |
+|Entity                      |Content
+|----------------------------|-------------------------------------------------------
+|`Appointment`               |One per appointment object (`ObjectId` unique, cascade): `Start`/`End` (UTC), `AllDay`, `TimeZone`, `Location`, `Recurrence` (RRULE), `Exceptions` (removed occurrence starts), `SeriesEnd` (derived: end of the last occurrence, `null` for an open series), `AutoClose`, `Closed`, `OrganizerId`, `ExternalId` (iCalendar `UID`)
+|`AppointmentParticipant`    |`IdentityId` (no FK) or a guest (`Name`, `Email`), `Role` (required, optional, chair), `Response` (pending, accepted, tentative, declined), `Comment` (the reservation or reason), `Responded`
+|`AppointmentResource`       |The booking of a resource: `ObjectId` (cascade) and `ResourceId`, an object of the **asset** kind (no FK; dropped when the asset is removed)
+|`AppointmentCalendarSource` |A further layer of a workspace calendar: `Kind` `workspace` (`SourceWorkspaceId`) or `query` (`Query`, WQL), `Color`, `Enabled`, `Order`
 
 Times are stored in UTC; a series repeats in the local time of its `TimeZone` (a weekly meeting at
 ten stays at ten across daylight saving time). A local time the clocks skip is read with the offset
@@ -30,17 +30,17 @@ of its first day to midnight after its last day in its zone.
 
 ## Software architecture
 
-| Part | Role |
-|------|------|
-| `CalendarHub` | Service locator: `AppointmentManager`, `Settings` |
-| `WebManager/AppointmentManager` | Schedules, participants, bookings, layers, `GetEntries`, `GetUpcoming`, `FindConflicts`, `CloseExpired`; audits through `CoreHub.AuditManager` in `Connect()` |
-| `WebAppointment/RecurrenceRule` | RRULE subset of RFC 5545: `FREQ` DAILY/WEEKLY/MONTHLY/YEARLY, `INTERVAL`, `COUNT`, `UNTIL`, `BYDAY` (with ordinals `2TU`, `-1FR`), `BYMONTHDAY`, `BYMONTH`; other parts are refused |
-| `WebAppointment/AppointmentSchedule` | Occurrences of a schedule in a period, exceptions, `Normalize` (derived columns) |
-| `WebAppointment/ICalendar`, `AppointmentExchange` | Reading and writing `.ics` (folding, escaping, `TZID`, `DURATION`, `EXDATE`, `RECURRENCE-ID`, attendees with `PARTSTAT`) and the import into a workspace |
-| `WebAppointment/AppointmentCreator` | `IObjectKindCreator` of the core: lets the MCP server plan an appointment (`create_appointment`) under the rules of the dialog |
-| `WebAppointment/AppointmentCloser` | Timer closing what is over |
-| `WebAppointment/IcsObjectExportFormat` | Format `ics` of the core's export dialog |
-| `WebWorkspaceTemplate/CalendarWorkspaceTemplate` | Workspace template *Team calendar* |
+|Part                                              |Role
+|--------------------------------------------------|-------------------------------------------------
+|`CalendarHub`                                     |Service locator: `AppointmentManager`, `Settings`
+|`WebManager/AppointmentManager`                   |Schedules, participants, bookings, layers, `GetEntries`, `GetUpcoming`, `FindConflicts`, `CloseExpired`; audits through `CoreHub.AuditManager` in `Connect()`
+|`WebAppointment/RecurrenceRule`                   |RRULE subset of RFC 5545: `FREQ` DAILY/WEEKLY/MONTHLY/YEARLY, `INTERVAL`, `COUNT`, `UNTIL`, `BYDAY` (with ordinals `2TU`, `-1FR`), `BYMONTHDAY`, `BYMONTH`; other parts are refused
+|`WebAppointment/AppointmentSchedule`              |Occurrences of a schedule in a period, exceptions, `Normalize` (derived columns)
+|`WebAppointment/ICalendar`, `AppointmentExchange` |Reading and writing `.ics` (folding, escaping, `TZID`, `DURATION`, `EXDATE`, `RECURRENCE-ID`, attendees with `PARTSTAT`) and the import into a workspace
+|`WebAppointment/AppointmentCreator`               |`IObjectKindCreator` of the core: lets the MCP server plan an appointment (`create_appointment`) under the rules of the dialog
+|`WebAppointment/AppointmentCloser`                |Timer closing what is over
+|`WebAppointment/IcsObjectExportFormat`            |Format `ics` of the core's export dialog
+|`WebWorkspaceTemplate/CalendarWorkspaceTemplate`  |Workspace template *Team calendar*
 
 Reads of objects always go through `CoreHub.ObjectManager`, so content visibility and security
 levels apply. The one question asked across that boundary is a conflict: whether a time is taken is
@@ -67,6 +67,13 @@ detail experience of the asset kind. The calendar page and the appointment page 
   a span plans a new appointment in the first appointment class. Headline: *New appointment* and a
   dropdown with the templates of the appointment classes, *Include calendar…*, *Import iCalendar…*,
   *Export as iCalendar* (with or without layers).
+- **Editor add-on `ks-calendar`**: the coming entries of the calendar of a workspace within a page.
+  Properties: the workspace key (default the page's own), the days ahead (default 14, at most 90) and
+  the number of entries (default 8, at most 30). It reads what the dashboard widget
+  `kleenestar_calendar_upcoming` reads (`WebAppointment/UpcomingEntries`), so both show the same and
+  only what the reader may see; a workspace closed to the reader answers like one that does not
+  exist. Endpoint `/api/1/editor/upcoming`, script `Assets/js/editor/addons/calendar.js` on the helpers of
+  the core's add-ons (`kleenestar.editoraddons.md`). External calendars are not included.
 - **Appointment page** (`/appointment/{objectkey}`): the core's detail experience plus the schedule
   card (time, series in words, next occurrence, zone, location, organizer, closing), conflicts card,
   participants card (answers with reservations; *Accept*, *With reservations*, *Decline* for an
@@ -104,19 +111,19 @@ The closing is idempotent and safe on several replicas. Moving an appointment in
 
 Plugin routes lie under `/kleenestar/kleenestar.calendar/`.
 
-| Endpoint | Method | Purpose |
-|----------|--------|---------|
-| `api/1/calendar/{workspacekey}` | GET, PUT, POST | Schedule control: entries of `from`/`to`, move, quick create |
-| `api/1/calendar/{workspacekey}/appointment` | GET, POST | Add dialog (`?id=` template) |
-| `api/1/calendar/{workspacekey}/conflicts` | POST | Conflicts of the posted dialog |
-| `api/1/calendar/{workspacekey}/sources` | GET, POST | Layers; include a layer |
-| `api/1/calendar/{workspacekey}/import` | GET, POST | Import (JSON with `Content`, or a `text/calendar` body with `?class=`) |
-| `api/1/calendar/{workspacekey}/export` | GET | `{key}.ics` (`?layers=true`) |
-| `api/1/calendar/{workspacekey}/classes`, `templates`, `participants`, `resources`, `workspaces` | GET | Selections of the dialogs |
-| `api/1/appointments/{objectkey}` | GET, PUT, POST | Edit dialog |
-| `api/1/appointments/{objectkey}/respond` | GET, POST | Answer of the caller |
-| `api/1/appointments/{objectkey}/exclude` | GET, POST | Remove an occurrence |
-| `api/1/calendarsources/{sourceid}` | GET, POST, DELETE | Remove a layer |
+|Endpoint                                    |Method            |Purpose
+|--------------------------------------------|------------------|-------------------------------
+|`api/1/calendar/{workspacekey}`             |GET, PUT, POST    |Schedule control: entries of `from`/`to`, move, quick create
+|`api/1/calendar/{workspacekey}/appointment` |GET, POST         |Add dialog (`?id=` template)
+|`api/1/calendar/{workspacekey}/conflicts`   |POST              |Conflicts of the posted dialog
+|`api/1/calendar/{workspacekey}/sources`     |GET, POST         |Layers; include a layer
+|`api/1/calendar/{workspacekey}/import`      |GET, POST         |Import (JSON with `Content`, or a `text/calendar` body with `?class=`)
+|`api/1/calendar/{workspacekey}/export`      |GET               |`{key}.ics` (`?layers=true`)
+|`api/1/calendar/{workspacekey}/classes`, `templates`, `participants`, `resources`, `workspaces` |GET |Selections of the dialogs
+|`api/1/appointments/{objectkey}`            |GET, PUT, POST    |Edit dialog
+|`api/1/appointments/{objectkey}/respond`    |GET, POST         |Answer of the caller
+|`api/1/appointments/{objectkey}/exclude`    |GET, POST         |Remove an occurrence
+|`api/1/calendarsources/{sourceid}`          |GET, POST, DELETE |Remove a layer
 
 ## Permissions
 

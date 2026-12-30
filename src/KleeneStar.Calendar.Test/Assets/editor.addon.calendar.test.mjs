@@ -1,0 +1,46 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+// the page and the helpers are the core's, whose repository stands beside this one
+import { load } from "../../../../KleeneStar.Core/src/KleeneStar.Core.Test/Assets/editor.addon.stub.mjs";
+
+const scripts = ["i18n/en.js", "i18n/de.js", "editor/addons/calendar.js"].map((x) => new URL("../../KleeneStar.Calendar/Assets/js/" + x, import.meta.url));
+
+test("the calendar asks for days and entries within their limits and draws the entries", async () => {
+    for (const language of ["en", "de"]) {
+        const page = load({
+            language, scripts,
+            answer: () => ({
+                items: [
+                    { key: "T-1", summary: "Standup <i>", uri: "/t1", meta: "Mon 09:00 · Room 1", day: "today", isToday: true },
+                    { key: "T-2", summary: "Review", uri: "/t2", meta: "Thu 09:00", day: null, isToday: false }
+                ], truncated: true, days: 90, available: true
+            })
+        });
+        const calendar = await page.draw("ks-calendar", { days: 400, max: 400 });
+
+        assert.deepEqual(["object", "workspace", "days", "max"].map((x) => page.requests[0].searchParams.get(x)), ["page-1", null, "90", "30"]);
+        assert.deepEqual(calendar.querySelectorAll("li").map((x) => x.textContent), ["Standup <i>todayMon 09:00 · Room 1", "ReviewThu 09:00"]);
+        assert.equal(calendar.querySelector("a").attributes.href, "/t1");
+        assert.match(calendar.children.at(-1).textContent, /2/);
+        assert.deepEqual([...page.missing], []);
+    }
+});
+
+test("the calendar tells an empty horizon from a calendar that is not available", async () => {
+    let answer = { items: [], days: 14, available: true };
+    const page = load({ scripts, answer: () => answer });
+
+    assert.match((await page.draw("ks-calendar", { workspace: "TEAM" })).textContent, /14/);
+    assert.deepEqual(["workspace", "object", "days", "max"].map((x) => page.requests[0].searchParams.get(x)), ["TEAM", null, "14", "8"]);
+
+    answer = { items: [], days: 14, available: false };
+    assert.equal((await page.draw("ks-calendar", { workspace: "OPS" })).textContent, page.texts["kleenestar.calendar:editor.addon.calendar.unavailable"]);
+
+    answer = { status: 500 };
+    assert.equal((await page.draw("ks-calendar", { workspace: "X" })).textContent, page.texts["kleenestar.core:editor.addon.error"]);
+
+    const unsaved = load({ scripts, page: null });
+    assert.equal((await unsaved.draw("ks-calendar")).textContent, unsaved.texts["kleenestar.calendar:editor.addon.calendar.unsaved"]);
+    assert.equal(unsaved.requests.length, 0);
+});
