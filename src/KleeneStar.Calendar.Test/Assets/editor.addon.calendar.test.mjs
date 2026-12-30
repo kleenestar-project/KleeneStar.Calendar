@@ -45,12 +45,18 @@ test("the calendar tells an empty horizon from a calendar that is not available"
     assert.equal(unsaved.requests.length, 0);
 });
 
-test("the workspace of the calendar is searched and picked", async () => {
-    const page = load({ scripts, answer: () => ({ items: [{ value: "TEAM", text: "Team (TEAM)" }] }) });
-    const property = page.addons.get("ks-calendar").properties.find((x) => x.name === "workspace");
+test("a filter selects the entries, and why it cannot be read is told", async () => {
+    let answer = { items: [], days: 14, available: true };
+    const page = load({ scripts, answer: () => answer });
+    const definition = page.addons.get("ks-calendar");
 
-    assert.equal(property.type, "search");
-    assert.equal((await property.search("te", { values: [], data: {} }))[0].text, "Team (TEAM)");
-    assert.deepEqual(Object.fromEntries(page.requests[0].searchParams), { of: "workspace", q: "te" });
+    assert.equal(definition.properties.find((x) => x.name === "wql").default, "");
+    assert.deepEqual(JSON.parse(JSON.stringify(definition.upgrade({ workspace: "TEAM", days: "7" }))), { days: "7", wql: 'Workspace.Key = "TEAM"' });
+
+    await page.draw("ks-calendar", { wql: "isOpen()" });
+    assert.deepEqual(["workspace", "wql", "object"].map((x) => page.requests[0].searchParams.get(x)), [null, "isOpen()", null]);
+
+    answer = { status: 400, error: "A value is expected." };
+    assert.equal((await page.draw("ks-calendar", { wql: "Key =" })).textContent, "A value is expected.");
     assert.deepEqual([...page.missing], []);
 });
