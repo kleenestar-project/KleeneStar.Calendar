@@ -13,7 +13,7 @@ the core's object detail experience shows them. The plugin adds what an object h
 
 ## Data model
 
-The tables live in `KleeneStar.Model` (migration `AddAppointments`), because the installation has
+The tables live in `KleeneStar.Model`, because the installation has
 one database and one migration history; without the plugin they are not read.
 
 |Entity                      |Content
