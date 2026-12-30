@@ -1,11 +1,13 @@
 ﻿using KleeneStar.Core;
 using KleeneStar.Core.WebControl;
+using KleeneStar.Core.WebRestApi;
 using KleeneStar.Model.Entities;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using WebExpress.WebCore.Internationalization;
 using WebExpress.WebCore.WebMessage;
+using WebExpress.WebIndex.Queries;
 
 namespace KleeneStar.Calendar.WebAppointment
 {
@@ -32,13 +34,14 @@ namespace KleeneStar.Calendar.WebAppointment
     public sealed record EditorUpcomingResult(IReadOnlyList<EditorUpcomingItem> Items, bool Truncated, int Days, bool Available);
 
     /// <summary>
-    /// The coming entries of the calendar of a workspace for the editor add-on <c>ks-calendar</c>, read as
-    /// the dashboard widget reads them (<see cref="UpcomingEntries"/>).
+    /// The coming entries for the editor add-on <c>ks-calendar</c>, read as the dashboard widget reads
+    /// them (<see cref="UpcomingEntries"/>): those of the calendar of a workspace, or those whose
+    /// objects a WQL statement selects.
     /// </summary>
     public static class EditorUpcoming
     {
         /// <summary>
-        /// Reads the coming entries.
+        /// Reads the coming entries of the calendar of a workspace.
         /// </summary>
         /// <param name="workspace">The workspace. May be null.</param>
         /// <param name="days">The days ahead, at most <see cref="UpcomingEntries.MaxDays"/>.</param>
@@ -49,17 +52,62 @@ namespace KleeneStar.Calendar.WebAppointment
         /// <returns>The entries.</returns>
         public static EditorUpcomingResult Read(Workspace workspace, int days, int count, IRequest request, DateTime? now = null, Func<Model.Entities.Object, string> link = null)
         {
+            return AppointmentAuthorization.MayRead(workspace, request)
+                ? Read([workspace], null, days, count, request, now, link)
+                : new EditorUpcomingResult([], false, Math.Clamp(days, 1, UpcomingEntries.MaxDays), false);
+        }
+
+        /// <summary>
+        /// Reads the coming entries whose objects a WQL statement selects, from the calendars of the
+        /// workspaces these objects belong to.
+        /// </summary>
+        /// <param name="wql">The statement, not blank. Its order is not regarded: the soonest entry
+        /// comes first.</param>
+        /// <param name="days">The days ahead, at most <see cref="UpcomingEntries.MaxDays"/>.</param>
+        /// <param name="count">The number of entries, at most <see cref="UpcomingEntries.MaxCount"/>.</param>
+        /// <param name="request">The request of the reader.</param>
+        /// <param name="now">The present moment in UTC; by default the current one.</param>
+        /// <param name="link">Returns the address of an object; by default that of its detail page.</param>
+        /// <returns>The entries; none for a statement that cannot be read.</returns>
+        public static EditorUpcomingResult Read(string wql, int days, int count, IRequest request, DateTime? now = null, Func<Model.Entities.Object, string> link = null)
+        {
+            if (EditorObjectQuery.Query(new EditorObjectFilter(Wql: wql), Guid.Empty) is not { } query)
+            {
+                return new EditorUpcomingResult([], false, Math.Clamp(days, 1, UpcomingEntries.MaxDays), true);
+            }
+
+            var selection = EditorObjectQuery.Unpaged(query);
+            var workspaces = CoreHub.ObjectManager.GetClassIds(selection)
+                .Select(x => CoreHub.ClassManager.GetClass(x)?.WorkspaceId)
+                .OfType<Guid>()
+                .Distinct()
+                .Select(x => CoreHub.WorkspaceManager.GetWorkspace(x))
+                .Where(x => x is not null)
+                .ToList();
+
+            return Read(workspaces, selection, days, count, request, now, link);
+        }
+
+        /// <summary>
+        /// Reads the coming entries of the calendars of workspaces.
+        /// </summary>
+        /// <param name="workspaces">The workspaces.</param>
+        /// <param name="selection">The condition the objects have to meet, or <see langword="null"/>.</param>
+        /// <param name="days">The days ahead.</param>
+        /// <param name="count">The number of entries.</param>
+        /// <param name="request">The request of the reader.</param>
+        /// <param name="now">The present moment in UTC, or <see langword="null"/> for the current one.</param>
+        /// <param name="link">Returns the address of an object, or <see langword="null"/> for that of
+        /// its detail page.</param>
+        /// <returns>The entries.</returns>
+        private static EditorUpcomingResult Read(IReadOnlyList<Workspace> workspaces, IQuery<Model.Entities.Object> selection, int days, int count, IRequest request, DateTime? now, Func<Model.Entities.Object, string> link)
+        {
             days = Math.Clamp(days, 1, UpcomingEntries.MaxDays);
             count = Math.Clamp(count, 1, UpcomingEntries.MaxCount);
             link ??= x => CoreHub.ObjectKindManager.ResolveDetailUri(x)?.ToString();
 
-            if (!AppointmentAuthorization.MayRead(workspace, request))
-            {
-                return new EditorUpcomingResult([], false, days, false);
-            }
-
             // one more than shown tells that there is more
-            var entries = UpcomingEntries.Read([workspace], now ?? DateTime.UtcNow, days, count + 1, request);
+            var entries = UpcomingEntries.Read(workspaces, now ?? DateTime.UtcNow, days, count + 1, request, selection);
 
             return new EditorUpcomingResult
             (

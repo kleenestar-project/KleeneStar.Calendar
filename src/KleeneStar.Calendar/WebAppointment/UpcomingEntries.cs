@@ -1,8 +1,10 @@
-﻿using KleeneStar.Model.Entities;
+﻿using KleeneStar.Core;
+using KleeneStar.Model.Entities;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using WebExpress.WebCore.WebMessage;
+using WebExpress.WebIndex.Queries;
 
 namespace KleeneStar.Calendar.WebAppointment
 {
@@ -55,18 +57,33 @@ namespace KleeneStar.Calendar.WebAppointment
         /// <param name="days">The days ahead.</param>
         /// <param name="count">The number of entries.</param>
         /// <param name="request">The request of the reader.</param>
+        /// <param name="selection">The condition the objects of the entries have to meet, without an
+        /// order and a paging, or <see langword="null"/> for every entry. An entry the calendars of
+        /// several workspaces show is then listed once.</param>
         /// <returns>The entries.</returns>
-        public static IReadOnlyList<UpcomingEntry> Read(IEnumerable<Workspace> workspaces, DateTime now, int days, int count, IRequest request)
+        public static IReadOnlyList<UpcomingEntry> Read(IEnumerable<Workspace> workspaces, DateTime now, int days, int count, IRequest request, IQuery<Model.Entities.Object> selection = null)
         {
             var zone = CalendarRequest.Zone(request);
             var culture = CalendarRequest.Culture(request);
             var today = AppointmentTime.ToLocal(now, zone).Date;
 
-            return [.. workspaces
+            // the number of entries is cut only after the selection
+            var entries = workspaces
                 .Where(x => AppointmentAuthorization.MayRead(x, request))
                 .SelectMany(workspace => CalendarHub.AppointmentManager
-                    .GetUpcoming(workspace, now, TimeSpan.FromDays(days), count)
+                    .GetUpcoming(workspace, now, TimeSpan.FromDays(days), selection is null ? count : int.MaxValue)
                     .Select(entry => (Entry: entry, Workspace: workspace)))
+                .ToList();
+
+            if (selection is not null)
+            {
+                var ids = entries.Select(x => x.Entry.Object.Id).Distinct().ToList();
+                var selected = CoreHub.ObjectManager.GetObjectIds(selection.Where(x => ids.Contains(x.Id))).ToHashSet();
+
+                entries = [.. entries.Where(x => selected.Contains(x.Entry.Object.Id)).DistinctBy(x => x.Entry.Id)];
+            }
+
+            return [.. entries
                 .OrderBy(x => x.Entry.Start)
                 .Take(count)
                 .Select(x =>

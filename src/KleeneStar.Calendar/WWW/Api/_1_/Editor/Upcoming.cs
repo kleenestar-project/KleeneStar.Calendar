@@ -8,11 +8,12 @@ namespace KleeneStar.Calendar.WWW.Api._1_.Editor
 {
     /// <summary>
     /// Endpoint of the editor add-on <c>ks-calendar</c>: the coming entries of the calendar of a
-    /// workspace (<see cref="EditorUpcoming"/>).
+    /// workspace, or of the objects a filter selects (<see cref="EditorUpcoming"/>).
     /// </summary>
     /// <remarks>
-    /// <c>GET ?workspace=TEAM&amp;object=&amp;days=14&amp;max=8</c>; without a workspace that of the
-    /// object.
+    /// <c>GET ?wql=&amp;object=&amp;days=14&amp;max=8</c>; without a WQL statement the calendar of the
+    /// workspace of the object. <c>workspace</c> names another one, as documents written before the
+    /// statement do. A statement that does not parse is refused with 400 and the parser's reason.
     /// </remarks>
     [Title("kleenestar.calendar:editor.upcoming.api.title")]
     [Cache]
@@ -33,13 +34,18 @@ namespace KleeneStar.Calendar.WWW.Api._1_.Editor
         [Method(RequestMethod.GET)]
         public IResponse Get(IRequest request)
         {
-            return EditorAddonApi.Json(EditorUpcoming.Read
-            (
-                EditorAddonApi.Workspace(request),
-                EditorAddonApi.Number(request, "days", UpcomingEntries.DefaultDays, UpcomingEntries.MaxDays),
-                EditorAddonApi.Number(request, "max", UpcomingEntries.DefaultCount, UpcomingEntries.MaxCount),
-                request
-            ));
+            var wql = EditorAddonApi.Parameter(request, "wql");
+            var days = EditorAddonApi.Number(request, "days", UpcomingEntries.DefaultDays, UpcomingEntries.MaxDays);
+            var count = EditorAddonApi.Number(request, "max", UpcomingEntries.DefaultCount, UpcomingEntries.MaxCount);
+
+            if (EditorAddonApi.RefuseInvalid(request, wql) is { } refusal)
+            {
+                return refusal;
+            }
+
+            return EditorAddonApi.Json(wql is null
+                ? EditorUpcoming.Read(EditorAddonApi.Workspace(request), days, count, request)
+                : EditorUpcoming.Read(wql, days, count, request));
         }
     }
 }

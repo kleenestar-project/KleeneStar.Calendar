@@ -48,7 +48,7 @@ namespace KleeneStar.Calendar.Test.WebAppointment
         /// <summary>
         /// Creates an appointment of an hour.
         /// </summary>
-        private static void Appointment(string database, string summary, DateTime start, Guid? level = null)
+        private static void Appointment(string database, string summary, DateTime start, Guid? level = null, Guid? workspaceId = null, Guid? classId = null)
         {
             var id = Guid.NewGuid();
 
@@ -58,8 +58,8 @@ namespace KleeneStar.Calendar.Test.WebAppointment
                 {
                     Key = "T-" + summary,
                     Summary = summary,
-                    WorkspaceId = WorkspaceId,
-                    ClassId = ClassId,
+                    WorkspaceId = workspaceId ?? WorkspaceId,
+                    ClassId = classId ?? ClassId,
                     Kind = ObjectKind.Appointment,
                     SecurityLevelId = level
                 });
@@ -200,6 +200,57 @@ namespace KleeneStar.Calendar.Test.WebAppointment
             Assert.Empty(closed.Items);
             Assert.False(closed.Available);
             Assert.Equal((missing.Available, missing.Truncated, missing.Days), (closed.Available, closed.Truncated, closed.Days));
+        }
+
+        /// <summary>
+        /// Tests that a filter selects among the coming entries of the calendars of its objects:
+        /// the number is cut after it, a layer shows none twice, its order is not regarded, and it
+        /// reveals nothing the reader may not see.
+        /// </summary>
+        [Fact]
+        public void Filter()
+        {
+            const string Database = "EditorUpcomingFilter";
+            var other = Guid.Parse("CA1E0000-0000-4000-8000-000000000011");
+            var otherClass = Guid.Parse("CA1E0000-0000-4000-8000-000000000013");
+
+            Seed(Database);
+
+            using (var db = CalendarHubFixture.CreateDbContext(Database))
+            {
+                db.Workspaces.Add(new Workspace { Id = other, Key = "OPS", Name = "Operations", State = WorkspaceState.Active });
+                db.Classes.Add(new Class { Id = otherClass, Name = "Duty", WorkspaceId = other, Kind = ObjectKind.Appointment });
+                db.AppointmentCalendarSources.Add(new AppointmentCalendarSource { Id = Guid.NewGuid(), WorkspaceId = other, Kind = AppointmentCalendarSource.WorkspaceKind, SourceWorkspaceId = WorkspaceId, Enabled = true, Name = "Team" });
+                db.SaveChanges();
+            }
+
+            Appointment(Database, "Standup one", Monday);
+            Appointment(Database, "Review", Monday.AddHours(2));
+            Appointment(Database, "Standup two", Monday.AddDays(1));
+            Appointment(Database, "Standup secret", Monday.AddDays(1), LevelId);
+            Appointment(Database, "Standup late", Monday.AddDays(40));
+            Appointment(Database, "Duty", Monday.AddHours(1), workspaceId: other, classId: otherClass);
+
+            Assert.Equal(["Standup one", "Standup two"], Select("Summary ~ \"standup\" order by Summary desc"));
+            Assert.Equal(["Standup one"], Select("Summary ~ \"standup\"", 1));
+            Assert.Equal(["Standup one", "Duty", "Review", "Standup two"], Select("Kind = \"appointment\""));
+            Assert.Equal(["Duty"], Select("Workspace.Key = \"OPS\""));
+            Assert.Equal(["Standup one", "Review", "Standup two"], Select("Workspace.Key = \"TEAM\" take 1"));
+            Assert.Empty(Select("Summary = \"nothing like that\""));
+            Assert.Empty(Select("Summary ="));
+
+            var result = EditorUpcoming.Read("Summary ~ \"standup\"", 14, 1, null, Monday.AddHours(-1), x => "/" + x.Key);
+
+            Assert.True(result.Available);
+            Assert.True(result.Truncated);
+        }
+
+        /// <summary>
+        /// Returns the summaries of the entries a filter selects.
+        /// </summary>
+        private static IEnumerable<string> Select(string wql, int count = 8)
+        {
+            return EditorUpcoming.Read(wql, 14, count, null, Monday.AddHours(-1), x => "/" + x.Key).Items.Select(x => x.Summary);
         }
 
         /// <summary>

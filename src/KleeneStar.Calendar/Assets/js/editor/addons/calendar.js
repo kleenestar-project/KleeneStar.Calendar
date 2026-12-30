@@ -3,8 +3,9 @@ kleenestar.calendar = kleenestar.calendar || {}
 
 /**
  * Registers ks-calendar as an editor add-on: the coming appointments and dated objects of the
- * calendar of a workspace, the soonest first. It shows what the dashboard widget
- * kleenestar_calendar_upcoming shows, and to each reader only what they may see.
+ * calendar of a workspace, by default that of the page, or those a filter selects, the soonest
+ * first. It shows what the dashboard widget kleenestar_calendar_upcoming shows, and to each
+ * reader only what they may see.
  */
 webexpress.webui.EditorAddOns.register("ks-calendar", {
     label: webexpress.webui.I18N.translate("kleenestar.calendar:editor.addon.calendar.label"),
@@ -13,13 +14,15 @@ webexpress.webui.EditorAddOns.register("ks-calendar", {
     type: "block",
     category: kleenestar.core.EditorAddons.category,
     properties: [
-        kleenestar.core.EditorAddons.lookup("workspace", "workspace", kleenestar.core.EditorAddons.t("filter.workspace"), kleenestar.core.EditorAddons.t("filter.workspace.own")),
+        kleenestar.core.EditorAddons.filterProperty("filter.wql.hint.own"),
         { name: "days", label: webexpress.webui.I18N.translate("kleenestar.calendar:editor.addon.calendar.days"), type: "number", default: 14 },
         { name: "max", label: webexpress.webui.I18N.translate("kleenestar.calendar:editor.addon.calendar.max"), type: "number", default: 8 }
     ],
+    upgrade: (data) => kleenestar.core.EditorAddons.upgradeFilter(data),
     build: (data) => kleenestar.core.EditorAddons.el("div", {
         class: "ks-addon-list wx-kleenestar-addon-calendar",
-        "data-workspace": data?.workspace || "", "data-days": data?.days || 14, "data-max": data?.max || 8
+        ...kleenestar.core.EditorAddons.filterAttributes(data || {}),
+        "data-days": data?.days || 14, "data-max": data?.max || 8
     }, kleenestar.core.EditorAddons.note(kleenestar.core.EditorAddons.t("loading")))
 });
 
@@ -51,17 +54,17 @@ kleenestar.calendar.CalendarAddonCtrl = class extends webexpress.webui.Ctrl {
      */
     async _load() {
         const addons = kleenestar.core.EditorAddons;
-        const workspace = (this._element.dataset.workspace || "").trim();
-        const object = workspace ? null : addons.currentObject(this._element);
+        const { workspace, wql } = addons.filterOf(this._element);
+        const object = workspace || wql ? null : addons.currentObject(this._element);
 
-        if (!workspace && !object) {
+        if (!workspace && !wql && !object) {
             addons.quiet(this._element, this._t("unsaved"));
             return;
         }
 
         try {
             const data = await addons.query({
-                workspace, object,
+                workspace, wql, object,
                 days: addons.number(this._element.dataset.days, 14, 90),
                 max: addons.number(this._element.dataset.max, 8, 30)
             }, "kleenestar.calendar.upcoming");
@@ -79,8 +82,8 @@ kleenestar.calendar.CalendarAddonCtrl = class extends webexpress.webui.Ctrl {
                     addons.chip(item.day ? { label: item.day, tone: item.isToday ? "primary" : "secondary" } : null),
                     addons.el("span", { class: "ks-addon-row-meta" }, item.meta)))),
                 ...(data.truncated ? [addons.note(this._t("truncated").replace("{0}", String(items.length)))] : []));
-        } catch {
-            addons.quiet(this._element, addons.t("error"));
+        } catch (error) {
+            addons.quiet(this._element, error && error.reason ? error.reason : addons.t("error"));
         }
     }
 };
