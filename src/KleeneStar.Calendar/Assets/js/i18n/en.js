@@ -10,7 +10,6 @@ webexpress.webui.I18N.register("en", "kleenestar.calendar", {
 
     "editor.addon.calendar.label": "Calendar",
     "editor.addon.calendar.description": "The next appointments and dated objects of the calendar of a workspace.",
-    "editor.addon.calendar.workspace": "Workspace key (empty: the workspace of this page)",
     "editor.addon.calendar.days": "Days ahead (1 to 90)",
     "editor.addon.calendar.max": "Number of entries (1 to 30)",
     "editor.addon.calendar.none": "Nothing in the next {0} days.",

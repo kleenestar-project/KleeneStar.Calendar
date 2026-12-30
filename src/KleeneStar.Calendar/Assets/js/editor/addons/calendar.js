@@ -13,7 +13,7 @@ webexpress.webui.EditorAddOns.register("ks-calendar", {
     type: "block",
     category: kleenestar.core.EditorAddons.category,
     properties: [
-        { name: "workspace", label: webexpress.webui.I18N.translate("kleenestar.calendar:editor.addon.calendar.workspace"), type: "text", default: "" },
+        kleenestar.core.EditorAddons.lookup("workspace", "workspace", kleenestar.core.EditorAddons.t("filter.workspace"), kleenestar.core.EditorAddons.t("filter.workspace.own")),
         { name: "days", label: webexpress.webui.I18N.translate("kleenestar.calendar:editor.addon.calendar.days"), type: "number", default: 14 },
         { name: "max", label: webexpress.webui.I18N.translate("kleenestar.calendar:editor.addon.calendar.max"), type: "number", default: 8 }
     ],

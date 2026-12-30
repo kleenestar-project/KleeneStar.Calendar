@@ -44,3 +44,13 @@ test("the calendar tells an empty horizon from a calendar that is not available"
     assert.equal((await unsaved.draw("ks-calendar")).textContent, unsaved.texts["kleenestar.calendar:editor.addon.calendar.unsaved"]);
     assert.equal(unsaved.requests.length, 0);
 });
+
+test("the workspace of the calendar is searched and picked", async () => {
+    const page = load({ scripts, answer: () => ({ items: [{ value: "TEAM", text: "Team (TEAM)" }] }) });
+    const property = page.addons.get("ks-calendar").properties.find((x) => x.name === "workspace");
+
+    assert.equal(property.type, "search");
+    assert.equal((await property.search("te", { values: [], data: {} }))[0].text, "Team (TEAM)");
+    assert.deepEqual(Object.fromEntries(page.requests[0].searchParams), { of: "workspace", q: "te" });
+    assert.deepEqual([...page.missing], []);
+});
