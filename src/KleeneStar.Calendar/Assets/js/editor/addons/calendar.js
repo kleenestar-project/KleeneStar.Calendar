@@ -5,7 +5,7 @@ kleenestar.calendar = kleenestar.calendar || {}
  * Registers ks-calendar as an editor add-on: the coming appointments and dated objects of the
  * calendar of a workspace, by default that of the page, or those a filter selects, the soonest
  * first. It shows what the dashboard widget kleenestar_calendar_upcoming shows, and to each
- * reader only what they may see.
+ * reader only what they may see. As tiles every entry carries the leaf of its day.
  */
 webexpress.webui.EditorAddOns.register("ks-calendar", {
     label: webexpress.webui.I18N.translate("kleenestar.calendar:editor.addon.calendar.label"),
@@ -15,6 +15,7 @@ webexpress.webui.EditorAddOns.register("ks-calendar", {
     category: kleenestar.core.EditorAddons.category,
     properties: [
         kleenestar.core.EditorAddons.filterProperty("filter.wql.hint.own"),
+        kleenestar.core.EditorAddons.layoutProperty(),
         { name: "days", label: webexpress.webui.I18N.translate("kleenestar.calendar:editor.addon.calendar.days"), type: "number", default: 14 },
         { name: "max", label: webexpress.webui.I18N.translate("kleenestar.calendar:editor.addon.calendar.max"), type: "number", default: 8 }
     ],
@@ -22,6 +23,7 @@ webexpress.webui.EditorAddOns.register("ks-calendar", {
     build: (data) => kleenestar.core.EditorAddons.el("div", {
         class: "ks-addon-list wx-kleenestar-addon-calendar",
         ...kleenestar.core.EditorAddons.filterAttributes(data || {}),
+        ...kleenestar.core.EditorAddons.layoutAttributes(data),
         "data-days": data?.days || 14, "data-max": data?.max || 8
     }, kleenestar.core.EditorAddons.note(kleenestar.core.EditorAddons.t("loading")))
 });
@@ -75,12 +77,16 @@ kleenestar.calendar.CalendarAddonCtrl = class extends webexpress.webui.Ctrl {
                 return;
             }
 
+            const day = (item) => addons.chip(item.day ? { label: item.day, tone: item.isToday ? "primary" : "secondary" } : null);
+
             this._element.replaceChildren(
-                addons.el("ul", { class: "ks-addon-rows" }, ...items.map((item) => addons.row(item,
-                    addons.icon(item),
-                    addons.el("a", { href: item.uri, class: "ks-addon-row-title" }, item.summary),
-                    addons.chip(item.day ? { label: item.day, tone: item.isToday ? "primary" : "secondary" } : null),
-                    addons.el("span", { class: "ks-addon-row-meta" }, item.meta)))),
+                addons.showsTiles(this._element)
+                    ? addons.tiles(items, (item) => ({ emblem: addons.leaf(item.date, item.isToday), above: day(item), text: item.meta }))
+                    : addons.el("ul", { class: "ks-addon-rows" }, ...items.map((item) => addons.row(item,
+                        addons.icon(item),
+                        addons.el("a", { href: item.uri, class: "ks-addon-row-title" }, item.summary),
+                        day(item),
+                        addons.el("span", { class: "ks-addon-row-meta" }, item.meta)))),
                 ...(data.truncated ? [addons.note(this._t("truncated").replace("{0}", String(items.length)))] : []));
         } catch (error) {
             addons.quiet(this._element, error && error.reason ? error.reason : addons.t("error"));

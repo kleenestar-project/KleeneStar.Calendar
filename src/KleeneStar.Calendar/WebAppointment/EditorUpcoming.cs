@@ -4,6 +4,7 @@ using KleeneStar.Core.WebRestApi;
 using KleeneStar.Model.Entities;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using WebExpress.WebCore.Internationalization;
 using WebExpress.WebCore.WebMessage;
@@ -21,7 +22,16 @@ namespace KleeneStar.Calendar.WebAppointment
     /// <param name="Meta">The time and the place.</param>
     /// <param name="Day">Today or tomorrow in the reader's language, else <see langword="null"/>.</param>
     /// <param name="IsToday">Whether it is under way or begins today.</param>
-    public sealed record EditorUpcomingItem(string Key, string Summary, string Uri, string Icon, string Meta, string Day, bool IsToday);
+    /// <param name="Date">The day it begins, as a tile writes it on a calendar leaf.</param>
+    public sealed record EditorUpcomingItem(string Key, string Summary, string Uri, string Icon, string Meta, string Day, bool IsToday, EditorUpcomingDate Date);
+
+    /// <summary>
+    /// A day in the reader's zone and language, in the parts of a calendar leaf.
+    /// </summary>
+    /// <param name="Weekday">The short name of the weekday.</param>
+    /// <param name="Day">The day of the month.</param>
+    /// <param name="Month">The short name of the month.</param>
+    public sealed record EditorUpcomingDate(string Weekday, string Day, string Month);
 
     /// <summary>
     /// What the editor add-on <c>ks-calendar</c> shows.
@@ -108,6 +118,8 @@ namespace KleeneStar.Calendar.WebAppointment
 
             // one more than shown tells that there is more
             var entries = UpcomingEntries.Read(workspaces, now ?? DateTime.UtcNow, days, count + 1, request, selection);
+            var zone = CalendarRequest.Zone(request);
+            var format = CalendarRequest.Culture(request).DateTimeFormat;
 
             return new EditorUpcomingResult
             (
@@ -119,11 +131,28 @@ namespace KleeneStar.Calendar.WebAppointment
                     ObjectIcon.Uri(x.Entry.Object),
                     string.Join(" · ", new[] { x.Span, x.Entry.Location }.Where(s => !string.IsNullOrWhiteSpace(s))),
                     x.Day is null ? null : I18N.Translate(request, x.Day),
-                    x.IsToday
+                    x.IsToday,
+                    DateOf(AppointmentTime.ToLocal(x.Entry.Start, zone), format)
                 ))],
                 entries.Count > count,
                 days,
                 true
+            );
+        }
+
+        /// <summary>
+        /// Writes a day in the parts of a calendar leaf.
+        /// </summary>
+        /// <param name="date">The day in the reader's zone.</param>
+        /// <param name="format">The names of the reader's language.</param>
+        /// <returns>The parts.</returns>
+        private static EditorUpcomingDate DateOf(DateTime date, DateTimeFormatInfo format)
+        {
+            return new EditorUpcomingDate
+            (
+                format.AbbreviatedDayNames[(int)date.DayOfWeek],
+                date.Day.ToString(CultureInfo.InvariantCulture),
+                format.AbbreviatedMonthNames[date.Month - 1]
             );
         }
     }

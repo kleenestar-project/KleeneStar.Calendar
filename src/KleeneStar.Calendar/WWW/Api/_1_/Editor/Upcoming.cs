@@ -30,7 +30,7 @@ namespace KleeneStar.Calendar.WWW.Api._1_.Editor
         /// Answers the coming entries.
         /// </summary>
         /// <param name="request">The request.</param>
-        /// <returns><c>{ items: [{ key, summary, uri, icon, meta, day, isToday }], truncated, days, available }</c>.</returns>
+        /// <returns><c>{ items: [{ key, summary, uri, icon, meta, day, isToday, date: { weekday, day, month } }], truncated, days, available }</c>.</returns>
         [Method(RequestMethod.GET)]
         public IResponse Get(IRequest request)
         {

@@ -112,6 +112,8 @@ namespace KleeneStar.Calendar.Test.WebAppointment
             Assert.Equal([true, false, false], result.Items.Select(x => x.IsToday));
             Assert.Equal([true, true, false], result.Items.Select(x => x.Day is not null));
             Assert.Equal("/T-Now", result.Items[0].Uri);
+            Assert.Equal(["4", "5", "3"], result.Items.Select(x => x.Date.Day));
+            Assert.All(result.Items, x => Assert.False(string.IsNullOrWhiteSpace(x.Date.Month) || string.IsNullOrWhiteSpace(x.Date.Weekday)));
             Assert.All(result.Items, x => Assert.NotEmpty(x.Meta));
             Assert.False(result.Truncated);
         }

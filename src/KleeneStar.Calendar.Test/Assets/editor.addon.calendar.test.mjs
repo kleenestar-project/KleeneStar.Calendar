@@ -60,3 +60,25 @@ test("a filter selects the entries, and why it cannot be read is told", async ()
     assert.equal((await page.draw("ks-calendar", { wql: "Key =" })).textContent, "A value is expected.");
     assert.deepEqual([...page.missing], []);
 });
+
+test("the calendar as tiles shows every entry with the leaf of its day", async () => {
+    const page = load({
+        scripts,
+        answer: () => ({
+            items: [
+                { key: "T-1", summary: "Standup", uri: "/t1", meta: "Mon, 3/4/2030 09:00", day: "today", isToday: true, date: { weekday: "Mon", day: "4", month: "Mar" } },
+                { key: "T-2", summary: "Review", uri: "/t2", meta: "Thu, 3/7/2030 09:00", day: null, isToday: false, date: { weekday: "Thu", day: "7", month: "Mar" } }
+            ], truncated: false, days: 14, available: true
+        })
+    });
+    const calendar = await page.draw("ks-calendar", { layout: "tiles" });
+    const [today, later] = calendar.querySelectorAll("li");
+
+    assert.deepEqual(today.querySelector(".ks-addon-tile-leaf").children.map((x) => x.textContent), ["Mar", "4", "Mon"]);
+    assert.equal(today.querySelector(".ks-addon-tile-leaf").attributes["aria-hidden"], "true");
+    assert.ok(today.querySelector(".ks-addon-tile-leaf-today") && !later.querySelector(".ks-addon-tile-leaf-today"));
+    assert.equal(today.querySelector(".ks-co-chip").textContent, "today");
+    assert.equal(later.querySelectorAll(".ks-co-chip").length, 0);
+    assert.equal(later.querySelector(".ks-addon-tile-text").textContent, "Thu, 3/7/2030 09:00");
+    assert.deepEqual([...page.missing], []);
+});

@@ -67,7 +67,7 @@ detail experience of the asset kind. The calendar page and the appointment page 
   a span plans a new appointment in the first appointment class. Headline: *New appointment* and a
   dropdown with the templates of the appointment classes, *Include calendar…*, *Import iCalendar…*,
   *Export as iCalendar* (with or without layers).
-- **Editor add-on `ks-calendar`**: the coming entries of the calendar of the page's workspace, or those a WQL statement selects, within a page.
+- **Editor add-on `ks-calendar`**: the coming entries of the calendar of the page's workspace, or those a WQL statement selects, within a page. Its *View* shows them as a list or as tiles, each with the leaf of its day (`kleenestar.editoraddons.md`, *List or tiles*).
   Properties: the filter (WQL; `WebAppointment/EditorUpcoming` reads the calendars of the workspaces its objects belong to and lists the entries of these objects, the soonest first), the days ahead (default 14, at most 90) and
   the number of entries (default 8, at most 30). It reads what the dashboard widget
   `kleenestar_calendar_upcoming` reads (`WebAppointment/UpcomingEntries`), so both show the same and
