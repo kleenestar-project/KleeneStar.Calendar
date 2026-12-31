@@ -29,7 +29,7 @@ namespace KleeneStar.Calendar.Test.WebInclude
                 .ToList();
 
             Assert.NotEmpty(used);
-            Assert.Empty(used.Where(x => !known.Contains(x.Icon)));
+            Assert.DoesNotContain(used, x => !known.Contains(x.Icon));
         }
 
         /// <summary>
