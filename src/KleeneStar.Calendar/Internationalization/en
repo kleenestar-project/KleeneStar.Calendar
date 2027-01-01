@@ -246,3 +246,4 @@ template.transition.reschedule=Plan again
 dashboard.widget.upcoming.today=today
 dashboard.widget.upcoming.tomorrow=tomorrow
 dashboard.widget.upcoming.empty=Nothing in the next {0} days
+editor.upcoming.api.title=Coming appointments for the editor

@@ -40,6 +40,7 @@ namespace KleeneStar.Calendar.WWW.Api._1_.Calendar._workspacekey_
     [WorkspaceKeySegment]
     [Title("kleenestar.calendar:kind.label")]
     [Cache]
+    [WriteScope(AccessTokenScope.WriteTickets)]
     public sealed class Index : RestApiSchedule
     {
         /// <summary>

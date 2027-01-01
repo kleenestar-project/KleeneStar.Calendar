@@ -1,5 +1,6 @@
 using KleeneStar.Calendar.WebAppointment;
 using KleeneStar.Calendar.WebRestApi;
+using KleeneStar.Core.WebAttribute;
 using KleeneStar.Core;
 using KleeneStar.Model.Entities;
 using System;
@@ -20,6 +21,7 @@ namespace KleeneStar.Calendar.WWW.Api._1_.Calendar._workspacekey_
     /// </summary>
     [Title("kleenestar.calendar:appointment.add.title")]
     [Cache]
+    [WriteScope(AccessTokenScope.WriteTickets)]
     public sealed class Appointment : IRestApi
     {
         /// <summary>

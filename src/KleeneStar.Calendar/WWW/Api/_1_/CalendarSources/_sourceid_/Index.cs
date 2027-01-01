@@ -5,6 +5,7 @@ using KleeneStar.Core;
 using KleeneStar.Core.WebParameter;
 using System;
 using System.Collections.Generic;
+using System.Net;
 using WebExpress.WebCore.Internationalization;
 using WebExpress.WebCore.WebAttribute;
 using WebExpress.WebCore.WebMessage;
@@ -46,7 +47,8 @@ namespace KleeneStar.Calendar.WWW.Api._1_.CalendarSources._sourceid_
             return FormAnswer.Json(new Dictionary<string, object>
             {
                 ["data"] = new Dictionary<string, object> { ["Name"] = source.Name },
-                ["prolog"] = I18N.Translate(request, "kleenestar.calendar:source.delete.prolog", source.Name)
+                // the dialog inserts it as markup
+                ["prolog"] = WebUtility.HtmlEncode(I18N.Translate(request, "kleenestar.calendar:source.delete.prolog", source.Name))
             });
         }
 

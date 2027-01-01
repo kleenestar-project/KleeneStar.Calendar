@@ -1,5 +1,6 @@
 using KleeneStar.Calendar.WebAppointment;
 using KleeneStar.Calendar.WebRestApi;
+using KleeneStar.Core.WebAttribute;
 using KleeneStar.Core;
 using System.Collections.Generic;
 using System.Linq;
@@ -23,6 +24,7 @@ namespace KleeneStar.Calendar.WWW.Api._1_.Calendar._workspacekey_
     /// </remarks>
     [Title("kleenestar.calendar:import.title")]
     [Cache]
+    [WriteScope(Model.Entities.AccessTokenScope.WriteTickets)]
     public sealed class Import : IRestApi
     {
         /// <summary>

@@ -1,5 +1,6 @@
 using KleeneStar.Calendar.WebAppointment;
 using KleeneStar.Calendar.WebRestApi;
+using KleeneStar.Core.WebAttribute;
 using KleeneStar.Core;
 using System;
 using System.Collections.Generic;
@@ -21,6 +22,7 @@ namespace KleeneStar.Calendar.WWW.Api._1_.Calendar._workspacekey_
     /// </remarks>
     [Title("kleenestar.calendar:conflict.title")]
     [Cache]
+    [WriteScope(Model.Entities.AccessTokenScope.WriteTickets)]
     public sealed class Conflicts : IRestApi
     {
         /// <summary>

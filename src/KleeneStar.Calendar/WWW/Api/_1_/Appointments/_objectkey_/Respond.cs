@@ -1,5 +1,6 @@
 using KleeneStar.Calendar.WebAppointment;
 using KleeneStar.Calendar.WebRestApi;
+using KleeneStar.Core.WebAttribute;
 using KleeneStar.Core;
 using KleeneStar.Model.Entities;
 using System;
@@ -20,6 +21,7 @@ namespace KleeneStar.Calendar.WWW.Api._1_.Appointments._objectkey_
     /// </summary>
     [Title("kleenestar.calendar:respond.title")]
     [Cache]
+    [WriteScope(AccessTokenScope.WriteTickets)]
     public sealed class Respond : IRestApi
     {
         /// <summary>Input name of the answer.</summary>
