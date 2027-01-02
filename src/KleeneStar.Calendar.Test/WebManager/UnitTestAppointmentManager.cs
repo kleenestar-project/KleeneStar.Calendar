@@ -347,6 +347,33 @@ namespace KleeneStar.Calendar.Test.WebManager
             Assert.Equal([Monday, Monday.AddDays(2)], starts);
         }
 
+        /// <summary>
+        /// The preset of a unique field serves the first appointment only.
+        /// </summary>
+        [Fact]
+        public void Create_LeavesATakenUniquePresetOut()
+        {
+            var database = nameof(Create_LeavesATakenUniquePresetOut);
+            var fieldId = Guid.NewGuid();
+            Model.Entities.Class meeting;
+
+            Seed(database);
+
+            using (var db = CalendarHubFixture.CreateDbContext(database))
+            {
+                db.Fields.Add(new Field { Id = fieldId, Name = "Number", ClassId = ClassId, FieldType = FieldType.Text, State = FieldState.Active, Unique = true });
+                db.SaveChanges();
+                meeting = db.Classes.First(x => x.Id == ClassId);
+            }
+
+            var presets = new Dictionary<string, string> { ["Number"] = "N-1" };
+            var first = AppointmentObjects.Create(meeting, "First", null, AliceId, presets);
+            var second = AppointmentObjects.Create(meeting, "Second", null, AliceId, presets);
+
+            Assert.Equal("N-1", CoreHub.ValueManager.GetValue(first.Id, fieldId)?.Data);
+            Assert.Null(CoreHub.ValueManager.GetValue(second.Id, fieldId));
+        }
+
         [Fact]
         public void Import_OfAnExportUpdatesTheAppointments()
         {

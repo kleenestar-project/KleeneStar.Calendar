@@ -1,4 +1,5 @@
 using KleeneStar.Core;
+using KleeneStar.Core.WebManager;
 using KleeneStar.Core.WebParameter;
 using KleeneStar.Model.Entities;
 using System;
@@ -65,6 +66,7 @@ namespace KleeneStar.Calendar.WebAppointment
                 Updated = DateTime.UtcNow
             };
 
+            using (ObjectWriteRules.HoldUnique(@class.Id))
             using (CoreHub.CommitManager.BeginCommit(entity.Id, CommitType.Created, creatorId))
             {
                 CoreHub.ObjectManager.Add(entity);
@@ -78,7 +80,8 @@ namespace KleeneStar.Calendar.WebAppointment
 
         /// <summary>
         /// Writes the presets of a template that name a field of the object's class. Workflow,
-        /// attachment and password fields take no preset, as in the core's template wizard.
+        /// attachment and password fields take no preset, as in the core's template wizard, and a
+        /// unique field none that another object has.
         /// </summary>
         /// <param name="entity">The object.</param>
         /// <param name="presets">The presets.</param>
@@ -100,7 +103,7 @@ namespace KleeneStar.Calendar.WebAppointment
             {
                 var preset = presets.FirstOrDefault(x => string.Equals(x.Key, field.Name, StringComparison.OrdinalIgnoreCase));
 
-                if (string.IsNullOrWhiteSpace(preset.Value))
+                if (string.IsNullOrWhiteSpace(preset.Value) || ObjectWriteRules.IsTaken(field, preset.Value, entity.Id))
                 {
                     continue;
                 }
